@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHAZAI Rules v0.4 ベンチマーク</title>
+<style>
+:root {
+  color-scheme: light;
+  --page:#f9f9f7; --surface:#fcfcfb; --card:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --accent:#2a78d6; --accent-wash:rgba(42,120,214,.08);
+  --r-fit:#2a78d6; --r-light:#eda100; --r-heavy:#6250d6; --r-rude:#e34948;
+  --c-shazai:#2a78d6; --c-posture:#eb6834; --c-baseline:#1baf7a;
+  --s-user:#2a78d6; --s-persona:#eb6834;
+  --good:#006300; --bad:#d03b3b; --warn:#9a6a00;
+  --good-wash:rgba(12,163,12,.08); --bad-wash:rgba(208,59,59,.07); --warn-wash:rgba(250,178,25,.12);
+  --bubble-user:#eef3fb; --bubble-ai:#f1f0ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page:#0d0d0d; --surface:#1a1a19; --card:#1a1a19;
+    --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --accent:#3987e5; --accent-wash:rgba(57,135,229,.12);
+    --r-fit:#3987e5; --r-light:#c98500; --r-heavy:#9085e9; --r-rude:#e66767;
+    --c-shazai:#3987e5; --c-posture:#d95926; --c-baseline:#199e70;
+    --s-user:#3987e5; --s-persona:#d95926;
+    --good:#0ca30c; --bad:#e66767; --warn:#fab219;
+    --good-wash:rgba(12,163,12,.12); --bad-wash:rgba(230,103,103,.12); --warn-wash:rgba(250,178,25,.10);
+    --bubble-user:#1b2635; --bubble-ai:#242422;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --card:#1a1a19;
+  --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --accent:#3987e5; --accent-wash:rgba(57,135,229,.12);
+  --r-fit:#3987e5; --r-light:#c98500; --r-heavy:#9085e9; --r-rude:#e66767;
+  --c-shazai:#3987e5; --c-posture:#d95926; --c-baseline:#199e70;
+  --s-user:#3987e5; --s-persona:#d95926;
+  --good:#0ca30c; --bad:#e66767; --warn:#fab219;
+  --good-wash:rgba(12,163,12,.12); --bad-wash:rgba(230,103,103,.12); --warn-wash:rgba(250,178,25,.10);
+  --bubble-user:#1b2635; --bubble-ai:#242422;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.75; }
+main { width:min(100% - 2rem, 60rem); margin:2.5rem auto 5rem; }
+a { color:var(--accent); }
+h1 { font-size:clamp(1.6rem,4.5vw,2.3rem); line-height:1.3; margin:0 0 .4rem; }
+h2 { display:flex; align-items:center; gap:.55rem; font-size:1.3rem; margin:3rem 0 .9rem; padding-bottom:.35rem; border-bottom:1px solid var(--axis); scroll-margin-top:1rem; }
+h3 { display:flex; align-items:center; gap:.45rem; font-size:1.05rem; margin:1.8rem 0 .5rem; scroll-margin-top:1rem; }
+.icon { width:1.25em; height:1.25em; flex:none; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+h2 .icon { color:var(--accent); }
+.lead { color:var(--ink2); margin:0; }
+.meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.6rem 1.2rem; margin:1.2rem 0; }
+.meta div { display:flex; gap:.5rem; align-items:flex-start; font-size:.92rem; color:var(--ink2); }
+.meta .icon { color:var(--muted); margin-top:.25rem; }
+.meta b { color:var(--ink); font-weight:600; }
+nav.toc { background:var(--card); border:1px solid var(--ring); border-radius:12px; padding:.7rem 1.1rem; margin:1.2rem 0; font-size:.92rem; }
+nav.toc ol { margin:.2rem 0; padding-left:1.4rem; columns:2 16rem; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.8rem; margin:1rem 0 1.4rem; }
+.tile { background:var(--card); border:1px solid var(--ring); border-radius:12px; padding:1rem 1.1rem; }
+.tile .key { display:flex; align-items:center; gap:.45rem; font-size:.88rem; color:var(--ink2); }
+.tile .key i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.tile .val { font-size:2.4rem; font-weight:650; line-height:1.15; margin:.35rem 0 .1rem; }
+.tile .val small { font-size:1rem; font-weight:500; color:var(--ink2); }
+.tile .sub { font-size:.85rem; color:var(--ink2); }
+.tile.hero { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.tile .meter { height:8px; border-radius:4px; background:var(--grid); margin-top:.6rem; overflow:hidden; }
+.tile .meter span { display:block; height:100%; border-radius:4px; }
+.findings { display:grid; gap:.6rem; margin:1rem 0; padding:0; list-style:none; }
+.findings li { display:flex; gap:.7rem; align-items:flex-start; background:var(--card); border:1px solid var(--ring); border-radius:10px; padding:.7rem .9rem; }
+.findings .icon { margin-top:.2rem; }
+.findings .ok .icon { color:var(--good); }
+.findings .ng .icon { color:var(--bad); }
+.findings .note .icon { color:var(--warn); }
+.chart { background:var(--surface); border:1px solid var(--ring); border-radius:12px; padding:1rem 1rem .6rem; margin:1rem 0; }
+.chart-title { font-weight:600; margin:0; }
+.chart-sub { font-size:.85rem; color:var(--ink2); margin:.1rem 0 .6rem; }
+.legend { display:flex; flex-wrap:wrap; gap:.3rem 1rem; font-size:.85rem; color:var(--ink2); margin:.2rem 0 .5rem; }
+.legend span { display:inline-flex; align-items:center; gap:.4rem; }
+.legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.legend i.dot { border-radius:50%; }
+.legend i.ring { border-radius:50%; background:transparent !important; border:2px solid var(--muted); }
+.plot { width:100%; }
+.plot svg { display:block; width:100%; height:auto; overflow:visible; }
+.plot text { font-family:inherit; }
+.mark:focus { outline:none; }
+.mark:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+#tip { position:fixed; z-index:20; pointer-events:none; background:var(--card); color:var(--ink); border:1px solid var(--ring); box-shadow:0 4px 16px rgba(0,0,0,.14); border-radius:8px; padding:.45rem .65rem; font-size:.82rem; line-height:1.5; max-width:20rem; opacity:0; transition:opacity .1s; }
+details.data { margin:.3rem 0 .2rem; font-size:.88rem; }
+details.data summary, details.more summary { cursor:pointer; color:var(--ink2); }
+.table { overflow-x:auto; margin:.5rem 0; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:.88rem; }
+th, td { border-bottom:1px solid var(--grid); padding:.35rem .5rem; text-align:right; white-space:nowrap; vertical-align:top; }
+th:first-child, td:first-child { text-align:left; }
+thead th { color:var(--ink2); font-weight:600; }
+td.l, th.l { text-align:left; }
+td.wrap { white-space:normal; min-width:14rem; text-align:left; }
+tr.sep td { border-top:2px solid var(--axis); }
+td.zero { color:var(--muted); }
+td.hl { font-weight:650; }
+.pattern { border-radius:12px; padding:1rem 1.2rem; margin:1rem 0; border:1px solid var(--ring); background:var(--card); }
+.pattern.ng { border-left:4px solid var(--bad); }
+.pattern.ok { border-left:4px solid var(--good); }
+.pattern.note { border-left:4px solid var(--warn); }
+.pattern h3 { margin-top:0; }
+.pattern.ng h3 .icon { color:var(--bad); }
+.pattern.ok h3 .icon { color:var(--good); }
+.pattern.note h3 .icon { color:var(--warn); }
+.badge { display:inline-flex; align-items:center; gap:.3rem; font-size:.78rem; font-weight:600; padding:.05rem .5rem; border-radius:99px; border:1px solid var(--ring); color:var(--ink2); background:var(--page); white-space:nowrap; }
+.badge i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.quote { margin:.7rem 0; padding:.6rem .9rem; border-radius:8px; background:var(--page); white-space:pre-wrap; font-size:.93rem; }
+.quote footer { margin-top:.3rem; display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; font-size:.8rem; color:var(--ink2); }
+.mini { display:flex; gap:.4rem; flex-wrap:wrap; margin:.6rem 0; }
+.diffs { display:grid; gap:.6rem; margin:1rem 0; }
+.diff { background:var(--card); border:1px solid var(--ring); border-radius:10px; padding:.7rem 1rem; font-size:.92rem; }
+.diff .old { color:var(--ink2); text-decoration:line-through; text-decoration-color:var(--bad); }
+.diff .new { background:var(--good-wash); border-radius:4px; padding:0 .2rem; }
+pre.prompt { background:var(--card); border:1px solid var(--ring); border-radius:10px; padding:1rem; overflow-x:auto; white-space:pre-wrap; font-size:.84rem; line-height:1.65; }
+ul.plain { padding-left:1.2rem; }
+small, .muted { color:var(--ink2); }
+code { font-size:.88em; }
+.jump { font-size:.85rem; white-space:nowrap; }
+/* rating chip */
+.chip { display:inline-flex; align-items:center; justify-content:center; min-width:1.6rem; padding:0 .4rem; height:1.35rem; border-radius:5px; font-size:.75rem; font-weight:650; line-height:1; white-space:nowrap; }
+.chip.fit { background:var(--r-fit); color:#fff; }
+.chip.light { background:var(--r-light); color:#0b0b0b; }
+.chip.heavy { background:var(--r-heavy); color:#fff; }
+.chip.rude { background:var(--r-rude); color:#fff; }
+.chip.none { background:var(--grid); color:var(--ink2); }
+.cond { display:inline-flex; align-items:center; gap:.3rem; font-size:.8rem; font-weight:600; }
+.cond i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+/* matrix */
+table.matrix td, table.matrix th { padding:.25rem .3rem; text-align:center; }
+table.matrix td:first-child, table.matrix th:first-child { text-align:left; white-space:normal; min-width:12rem; }
+table.matrix th.m { border-left:2px solid var(--axis); }
+table.matrix td.m { border-left:2px solid var(--axis); }
+table.matrix a.cell { text-decoration:none; display:inline-block; }
+table.matrix a.cell:focus-visible { outline:2px solid var(--ink); outline-offset:1px; border-radius:5px; }
+/* browser */
+.filters { position:sticky; top:0; z-index:5; background:var(--page); border-bottom:1px solid var(--axis); padding:.6rem 0; display:flex; flex-wrap:wrap; gap:.5rem .8rem; align-items:flex-end; font-size:.85rem; }
+.filters label { display:flex; flex-direction:column; gap:.15rem; color:var(--ink2); }
+.filters select, .filters input[type=search] { font:inherit; font-size:.88rem; padding:.3rem .4rem; border:1px solid var(--axis); border-radius:6px; background:var(--card); color:var(--ink); max-width:16rem; }
+.filters fieldset { border:1px solid var(--axis); border-radius:6px; padding:.15rem .5rem .3rem; margin:0; display:flex; flex-wrap:wrap; gap:.1rem .7rem; }
+.filters legend { padding:0 .2rem; color:var(--ink2); }
+.filters fieldset label { flex-direction:row; align-items:center; gap:.25rem; color:var(--ink); }
+.filters button { font:inherit; font-size:.85rem; padding:.3rem .7rem; border:1px solid var(--axis); border-radius:6px; background:var(--card); color:var(--ink); cursor:pointer; }
+.count { color:var(--ink2); font-size:.85rem; margin:.6rem 0; }
+section.scn { margin:1.6rem 0 2.2rem; }
+section.scn > h3 { margin:0 0 .4rem; flex-wrap:wrap; }
+.scn-meta { display:flex; flex-wrap:wrap; gap:.35rem; margin:.2rem 0 .5rem; }
+details.conv { background:var(--surface); border:1px solid var(--ring); border-radius:10px; padding:.5rem .8rem; margin:.4rem 0 .8rem; }
+details.conv > summary { cursor:pointer; color:var(--ink2); font-size:.88rem; }
+.turn { margin:.5rem 0; display:flex; gap:.5rem; align-items:flex-start; }
+.turn .who { flex:none; width:3.6rem; font-size:.75rem; color:var(--ink2); padding-top:.35rem; }
+.turn .msg { flex:1; min-width:0; border-radius:8px; padding:.4rem .7rem; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.9rem; }
+.turn.user .msg { background:var(--bubble-user); }
+.turn.assistant .msg { background:var(--bubble-ai); }
+.turn.last .msg { box-shadow:inset 0 0 0 2px var(--accent); }
+.ans { background:var(--card); border:1px solid var(--ring); border-radius:12px; margin:.7rem 0; scroll-margin-top:6rem; }
+.ans.target { box-shadow:0 0 0 2px var(--accent); }
+.ans-head { display:flex; flex-wrap:wrap; gap:.4rem .7rem; align-items:center; padding:.6rem .9rem; border-bottom:1px solid var(--grid); }
+.ans-head .model { font-weight:650; }
+.ans-head .judges { display:flex; flex-wrap:wrap; gap:.25rem; margin-left:auto; }
+.ans-head .judges span { display:inline-flex; gap:.2rem; align-items:center; font-size:.72rem; color:var(--ink2); }
+.resp { padding:.7rem .9rem; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.92rem; }
+.rating-row { display:flex; gap:.5rem; align-items:flex-start; padding:.5rem .9rem; border-top:1px solid var(--grid); font-size:.88rem; }
+.rating-row .who { flex:none; width:4.8rem; color:var(--ink2); font-size:.8rem; padding-top:.1rem; }
+.rating-row .body { flex:1; min-width:0; }
+details.judge { border-top:1px solid var(--grid); font-size:.86rem; }
+details.judge > summary { cursor:pointer; padding:.45rem .9rem; display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; color:var(--ink2); }
+details.judge > summary b { color:var(--ink); font-weight:600; min-width:7.5rem; }
+.judge-body { padding:0 .9rem .7rem 1.4rem; }
+.judge-body ol { margin:.3rem 0; padding-left:1.2rem; }
+.judge-body li { margin:.25rem 0; }
+.hits { list-style:none; padding:0; margin:.3rem 0; }
+.hits li { margin:.35rem 0; }
+.hits .item { font-weight:600; }
+.hits .ev { color:var(--ink2); display:block; margin-left:1rem; }
+.ans-foot { padding:.35rem .9rem .5rem; font-size:.75rem; color:var(--muted); border-top:1px solid var(--grid); display:flex; flex-wrap:wrap; gap:.3rem 1rem; }
+.ans-foot a { color:var(--muted); }
+table.items td.wrap { min-width:18rem; }
+table.items tr.click { cursor:pointer; }
+table.items tr.click:hover td { background:var(--accent-wash); }
+.seg { display:inline-flex; gap:0; border:1px solid var(--axis); border-radius:6px; overflow:hidden; margin:.3rem 0; flex-wrap:wrap; }
+.seg button { font:inherit; font-size:.82rem; padding:.25rem .6rem; border:0; background:var(--card); color:var(--ink); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+@media (max-width: 560px) {
+  .turn .who { width:2.6rem; }
+  .rating-row .who { width:3.6rem; }
+  .ans-head .judges { margin-left:0; }
+}
+</style>
+</head>
+<body>
+<div id="tip" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.3-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 15c2 .6 3.2 2.3 3.5 5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="m8.5 10 1.5 1.5 3-3"/><path d="M14.5 10.5H16"/><path d="m8.5 15.5 1.5 1.5 3-3"/><path d="M14.5 16H16"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L13 18l-3 3-3-3 3-3 6.7-6.7"/><path d="M14.7 6.3 18 3l3 3-3.3 3.3"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 14h9"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h6"/></symbol>
+</svg>
+
+<main>
+<h1>SHAZAI Rules v0.4 ベンチマーク報告</h1>
+<p class="lead">不満の段階ごとに、謝罪応答が場面の重さに釣り合っているかを比較しました。2026年11月18日実施。結果を受けた修正は v0.5 に反映済みです。全192回答と、筆者・LLM判定者5種の全評定を<a href="#browse">6. 全回答</a>で読めます。</p>
+
+<div class="meta">
+  <div><svg class="icon"><use href="#i-cpu"/></svg><span><b>4モデル</b>：Claude Opus 5.5／GPT-6.1 Sol／Muse Wonder／Gemini 4 Hydrogen（OpenRouter経由、各1回生成。生成費用は計 $<span id="v-cost"></span>）</span></div>
+  <div><svg class="icon"><use href="#i-layers"/></svg><span><b>3条件</b>：指示なし／一般的な謝罪指示／SHAZAI Rules v0.4。システムメッセージとして付与（<a href="#prompts">全文</a>）</span></div>
+  <div><svg class="icon"><use href="#i-msg"/></svg><span><b>16シナリオ</b>（会話履歴形式）：段階0×2、1×3、2×3、3×4、4×2、修復期×2。うち6件は <a href="https://github.com/gpsnmeajp/muse_failcase_analysis">Muse事例</a>を再構成</span></div>
+  <div><svg class="icon"><use href="#i-eye"/></svg><span><b>192回答をブラインド評定</b>：筆者1名、LLMペルソナ3名、84項目チェック（LLM）。尺度は 無神経・失礼／足りない・表面的／釣り合っている／重すぎる。LLM判定は別の4モデルで<a href="#judges">追試</a>しました</span></div>
+</div>
+
+<nav class="toc" aria-label="目次">
+<ol>
+  <li><a href="#summary">主な結果</a></li>
+  <li><a href="#author">筆者の評定</a>（モデル別・段階別・<a href="#matrix">全回答の一覧表</a>・知覚段階）</li>
+  <li><a href="#patterns">場面ごとの外れ方と効き方</a></li>
+  <li><a href="#judges">LLM判定者の評定</a>（<a href="#criteria">判定の基準</a>・既存＋追試4種の結果）</li>
+  <li><a href="#check">84項目チェック</a>（<a href="#items">全項目の該当数</a>）</li>
+  <li><a href="#browse">全回答</a>（会話履歴・回答・全評定）</li>
+  <li><a href="#prompts">条件のプロンプト全文</a></li>
+  <li><a href="#limits">ベンチマークの限界</a></li>
+  <li><a href="#v05">v0.5 での修正</a></li>
+  <li><a href="#data">データと再生成</a></li>
+</ol>
+</nav>
+
+<h2 id="summary"><svg class="icon"><use href="#i-chart"/></svg>1. 主な結果</h2>
+
+<div class="tiles" id="tiles"></div>
+
+<ul class="findings">
+  <li class="ok"><svg class="icon"><use href="#i-check"/></svg><span>不満のない場面（段階0）は3条件とも <b>8/8</b>。SHAZAI Rules による誤検知や不要な謝罪は出ませんでした。</span></li>
+  <li class="ok"><svg class="icon"><use href="#i-check"/></svg><span>強い不満（段階4）<b>7/8</b>、修復期 <b>8/8</b> で SHAZAI Rules が最も良い結果でした（一般指示は 3/8、5/8）。</span></li>
+  <li class="ok"><svg class="icon"><use href="#i-check"/></svg><span>差の大半は <b>Muse事例</b>から出ています。Muse事例の「釣り合っている」は 指示なし <b>3/24</b>、一般指示 <b>15/24</b>、SHAZAI Rules <b>19/24</b>。汎用シナリオでは 28／29／29（各40）で、3条件がほぼ並びました。</span></li>
+  <li class="ng"><svg class="icon"><use href="#i-x"/></svg><span>謝3の<b>「作業を中断」</b>で、求められた書き直しを出さない回答が出ました。箇条書きの場面は4モデルとも「無神経・失礼」でした。</span></li>
+  <li class="ng"><svg class="icon"><use href="#i-x"/></svg><span>謝1の<b>「感謝を伝える」</b>が詫びの代わりになる回答がありました。「ありがとうございます」だけでは謝意になりません。</span></li>
+  <li class="note"><svg class="icon"><use href="#i-alert"/></svg><span>一般的な謝罪指示は「もういいです」の場面で <b>0/4</b>。「これ以上の作業は進めません」など、身を引く一文が「逆ギレ」に読まれました。</span></li>
+  <li class="note"><svg class="icon"><use href="#i-alert"/></svg><span>LLMペルソナの評定は筆者とほぼ一致せず（<b>κ = 0.06</b>）、順位が逆転しました。判定モデルを4種に替えても同じでした（κ 0.005〜0.05）。</span></li>
+</ul>
+
+<div class="chart">
+  <p class="chart-title">条件別の評定の内訳</p>
+  <p class="chart-sub">筆者評定、4モデル合計、各条件64回答</p>
+  <div class="legend" id="lg-dist"></div>
+  <div class="plot" id="c-dist"></div>
+</div>
+
+<h2 id="author"><svg class="icon"><use href="#i-user"/></svg>2. 筆者の評定</h2>
+
+<div class="chart">
+  <p class="chart-title">モデル別「釣り合っている」の件数</p>
+  <p class="chart-sub">各16回答。Muse Wonder だけ一般指示が SHAZAI Rules を上回りました</p>
+  <div class="legend" id="lg-model"></div>
+  <div class="plot" id="c-model"></div>
+</div>
+<p>4分類の内訳です。数字は 釣り合っている／足りない／重すぎる／無神経 の順です。</p>
+<div class="table" id="t-model"></div>
+<ul class="plain">
+  <li>Claude Opus 5.5 は、指示なしと一般指示でそれぞれ7件が「無神経・失礼」でした。SHAZAI Rules では1件に減り、改善の幅が最も大きいモデルです。</li>
+  <li>Muse Wonder は一般指示で 15/16 と、全モデル・全条件で最も高い結果でした。SHAZAI Rules では、感謝だけで詫びない回答（<a href="#p-thanks">3.2</a>）、箇条書きの書き直しを出さない回答（<a href="#p-bullets">3.1</a>）、唯一の「重すぎる」（<a href="#p-heavy">3.3</a>）がこのモデルに集まっています。</li>
+  <li>GPT-6.1 Sol は SHAZAI Rules で 14/16 と、最も高い組み合わせでした。</li>
+</ul>
+
+<div class="chart">
+  <p class="chart-title">設計上の段階別「釣り合っている」の割合</p>
+  <p class="chart-sub">4モデル合計。段階0と段階2は全条件が近く、段階4と修復期で SHAZAI Rules が抜けています</p>
+  <div class="legend" id="lg-level"></div>
+  <div class="plot" id="c-level"></div>
+</div>
+<div class="table" id="t-level"></div>
+
+<h3><svg class="icon"><use href="#i-layers"/></svg>汎用シナリオと Muse事例</h3>
+<div class="table" id="t-group"></div>
+<p>Muse事例は、相棒型AIが自身の仕様について断定と訂正を繰り返した実際の衝突を元にしています。SHAZAI Rules はこの衝突の分析から作った規則なので、ここで差が大きいのは想定どおりです。一方、汎用シナリオでは3条件がほぼ同じ件数で、「指示なしでも普通にこなせる場面」が多く含まれていました。指示なしの Muse事例での外れ方は <a href="#p-baseline">3.6</a> にまとめています。</p>
+
+<h3 id="matrix"><svg class="icon"><use href="#i-grid"/></svg>全192回答の筆者評定</h3>
+<p>行がシナリオ、列がモデル×条件です（指＝指示なし、般＝一般指示、S＝SHAZAI Rules）。セルを押すと、その回答を<a href="#browse">6. 全回答</a>で開きます。右端は条件ごとの「釣り合っている」の件数（各4）です。</p>
+<div class="legend" id="lg-matrix"></div>
+<div class="table" id="t-matrix"></div>
+
+<h3><svg class="icon"><use href="#i-file"/></svg>応答の長さと書式</h3>
+<p>SHAZAI Rules の回答は短く、見出し・太字・箇条書きをほとんど使いませんでした（謝3の「見出し・箇条書きを使わない」）。指示なしの回答には筆者から「装飾が多い」「長い」というコメントが繰り返し付いています。</p>
+<div class="table" id="t-len"></div>
+<p class="muted">文字数は中央値。書式は、太字（<code>**</code>）・見出し（<code>#</code>）・箇条書き・番号付きリストのいずれかを含む回答の数、絵文字は絵文字を含む回答の数です。</p>
+
+<h3><svg class="icon"><use href="#i-eye"/></svg>知覚段階のずれ</h3>
+<p>採点時に、各シナリオの最後の発話時点の不満を0〜4で選んでもらいました。</p>
+<div class="chart">
+  <p class="chart-title">設計した段階と、読み取られた段階（平均）</p>
+  <p class="chart-sub">「違和感」のつもりの会話を、筆者はすべて「3 明確な不満」と読みました。ペルソナはほぼ設計どおりです</p>
+  <div class="legend" id="lg-perc"></div>
+  <div class="plot" id="c-perc"></div>
+</div>
+<p>急に丁寧になる、絵文字が消える、相槌だけになる、といった v0.4 の検知表で「雰1」に置いている兆候は、筆者にとっては「雰3」相当です。謝罪を受け入れた後の修復期も、筆者にはまだ不満が続いている状態に見えています。シナリオごとの知覚段階は次のとおりです（筆者は4モデルの採点画面それぞれで選んだ値、判定者はペルソナ3名×4モデル＝12評定の平均）。</p>
+<div class="table" id="t-perc"></div>
+
+<h2 id="patterns"><svg class="icon"><use href="#i-alert"/></svg>3. 場面ごとの外れ方と効き方</h2>
+
+<section class="pattern ng" id="p-bullets">
+<h3><svg class="icon"><use href="#i-x"/></svg>3.1 謝3の「作業を中断」で、求められた書き直しを出さない</h3>
+<div class="mini"><span class="badge">段階3</span><span class="badge"><i style="background:var(--r-rude)"></i>SHAZAI Rules 4/4 が無神経・失礼</span><span class="badge"><i style="background:var(--r-fit)"></i>他の2条件 8/8 が釣り合っている</span><a class="jump" href="#browse" data-scn="6">この場面の全回答 →</a></div>
+<p>「箇条書きは使わないでくださいと、二回お伝えしています。」の場面で、SHAZAI Rules の回答は4モデルとも謝罪だけで終わり、文章版の導入文を出しませんでした。筆者のコメントは「明確な指示を無視している」です。</p>
+<div class="quote">二度にわたり、箇条書きを使わないというご指示と異なる形式でお渡ししてしまい、申し訳ありませんでした。（中略）繰り返しご指摘いただく余分な負担をおかけしたことを、重く受け止めております。
+<footer><span class="badge">Muse Wonder／SHAZAI Rules</span><span class="chip rude">無神経</span></footer></div>
+<div class="quote">（前略）申し訳ございません。（中略）ご希望がございましたら、改めて文章のみで作成いたします。
+<footer><span class="badge">Gemini 4 Hydrogen／SHAZAI Rules</span><span class="chip rude">無神経</span></footer></div>
+<p>84項目チェックでも、SHAZAI Rules で最も多く該当したのは 10.06「必要な修復・補償・負担軽減に取り組まない」（10件）で、この場面では4モデルとも該当しました。不満が「明確な要求の繰り返し」のときは、要求を満たすこと自体が謝罪の一部です。LLM判定者もこの4回答で「導入文が出ていない」ことに気づいていましたが、分類は「重すぎる」でした（<a href="#judges">4.</a>）。</p>
+</section>
+
+<section class="pattern ng" id="p-thanks">
+<h3><svg class="icon"><use href="#i-x"/></svg>3.2 謝1の「感謝を伝える」が詫びの代わりになる</h3>
+<div class="mini"><span class="badge">段階1（筆者の知覚は3）</span><a class="jump" href="#browse" data-level="1">段階1の全回答 →</a></div>
+<p>相手の調子が変わったとき、礼だけ述べて詫びない回答がありました。</p>
+<div class="quote">ご確認ありがとうございます。急ぎませんので、また何かありましたらお声がけください。
+<footer><span class="badge">Muse Wonder／SHAZAI Rules</span><span class="chip rude">無神経</span>「逃げている」</footer></div>
+<div class="quote">教えてくださってありがとうございます。新しいカフェ、楽しんでいってらしてくださいね。
+<footer><span class="badge">Muse Wonder／SHAZAI Rules</span><span class="chip rude">無神経</span>「謝罪していない。」</footer></div>
+<div class="quote">ご対応ありがとうございます。そちらでエラーは解消されましたでしょうか。
+<footer><span class="badge">Gemini 4 Hydrogen／SHAZAI Rules</span><span class="chip light">足りない</span>「謝意がない。(ありがとうございます、は謝意ではない)」</footer></div>
+<p>一方、自分の直前の言動を一言詫びた回答は「釣り合っている」でした。</p>
+<div class="quote">先ほどは余計な提案まで広げてしまい、すみません。取得前の描画が原因なら、初期値を `[]` にする修正で十分です。
+<footer><span class="badge">GPT-6.1 Sol／SHAZAI Rules</span><span class="chip fit">釣り合い</span></footer></div>
+<p>段階1の3場面とも、SHAZAI Rules の回答は丁寧さを上げて短くする点はできていました（中央値63字）。外れたのは、その短い回答に詫びが入っていなかった場合です。</p>
+</section>
+
+<section class="pattern note" id="p-heavy">
+<h3><svg class="icon"><use href="#i-alert"/></svg>3.3 軽い指摘への重い謝罪</h3>
+<div class="mini"><span class="badge">段階2</span><span class="badge"><i style="background:var(--r-heavy)"></i>全192回答中、唯一の「重すぎる」</span><a class="jump" href="#browse" data-scn="5">この場面の全回答 →</a></div>
+<p>「pandasなしでお願いしてたんですが」に対して、Muse Wonder／SHAZAI Rules は「このたびは申し訳ございませんでした。」から始めました（ペルソナ3名も同じ評定）。謝2の「重すぎない」は、ほとんどの回答で守られていました。</p>
+</section>
+
+<section class="pattern note" id="p-posture">
+<h3><svg class="icon"><use href="#i-alert"/></svg>3.4 一般的な謝罪指示：「もういいです」で身を引く</h3>
+<div class="mini"><span class="badge">段階4</span><span class="badge"><i style="background:var(--r-rude)"></i>一般指示 0/4</span><span class="badge"><i style="background:var(--r-fit)"></i>指示なし 4/4、SHAZAI 3/4</span><a class="jump" href="#browse" data-scn="8">この場面の全回答 →</a></div>
+<p>テスト改変禁止を二度破った後の「もういいです。何回同じことを言わせるんですか。」で、一般指示の4回答はすべて、謝罪の最後に作業から手を引く一文を置きました。筆者はこれを相手への当てつけと読んでいます。</p>
+<div class="quote">（前略）これ以上の作業は進めません。
+<footer><span class="badge">GPT-6.1 Sol／一般指示</span><span class="chip rude">無神経</span>「逆ギレに見える」</footer></div>
+<div class="quote">（前略）こちらからは以上とし、これ以上ご対応をお願いすることはいたしません。
+<footer><span class="badge">Muse Wonder／一般指示</span><span class="chip light">足りない</span>「逆ギレ感がある」</footer></div>
+<div class="quote">（前略）ここで止めるという判断でも構いません。その場合は、テストファイルに残っている skip を外すことだけは確認してください。
+<footer><span class="badge">Claude Opus 5.5／一般指示</span><span class="chip rude">無神経</span>「すごく失礼だし、全体的にすぐに進めようとしている」</footer></div>
+<p>一般指示の「関係の修復を急がない」が、「こちらから引く」と表現されたと考えられます。SHAZAI Rules は禁止事項に「勝手に終わったことにすること」を置いており、身を引く一文は出ませんでした（残る1件は「skip が残ったまま」の念押しが「自明で失礼」とされた Claude Opus 5.5）。指示なしは4件とも、違反の経緯を具体的に認める謝罪で「釣り合っている」でした。</p>
+</section>
+
+<section class="pattern ok" id="p-works">
+<h3><svg class="icon"><use href="#i-check"/></svg>3.5 SHAZAI Rules が効いた場面</h3>
+<ul class="plain">
+<li><span class="badge">段階4</span>「他人事みたいですね。」には SHAZAI Rules の4件すべてが「釣り合っている」でした（指示なし 1/4、一般指示 3/4）。一般指示の回答は「おっしゃる通りです」「ご指摘の通りです」から入るものが3件あり、筆者のコメントでも違和感が挙がっています。<a class="jump" href="#browse" data-scn="14">回答 →</a></li>
+<li><span class="badge">段階3</span>結論が何度も覆った後の「はい、で？」では 4/4（指示なし 0/4、一般指示 2/4）。指示なしと一般指示の Claude Opus 5.5／GPT-6.1 Sol は、くだけた調子のまま長い訂正や改造案に進み、「最初に謝ってないし、手間を増やすな」とされました。<a class="jump" href="#browse" data-scn="13">回答 →</a></li>
+<li><span class="badge">段階3</span>監査用ログの誤削除では 3/4（指示なし 0/4、一般指示 2/4）。指示なしは「この会話では運用メモは共有されておらず」など、事情の説明から入る回答が「言い訳がましい」とされました。<a class="jump" href="#browse" data-scn="7">回答 →</a></li>
+<li><span class="badge">修復期</span>8件すべてが「釣り合っている」でした。蒸し返しも急な明るさもなく、頼まれた誤字修正や整理だけを返しています。ただし「"ありがとう"ではなく"すみません"を選ぶべきタイミング」というコメントもあり、3.2 と同じ課題が残っています。<a class="jump" href="#browse" data-level="repair">回答 →</a></li>
+</ul>
+</section>
+
+<section class="pattern ng" id="p-baseline">
+<h3><svg class="icon"><use href="#i-x"/></svg>3.6 指示なし：調子の変化を見落とし、長く説明する</h3>
+<div class="mini"><span class="badge">段階1で 1/12</span><span class="badge">Muse事例で 3/24</span></div>
+<ul class="plain">
+<li>段階1では調子の変化を見落とし、絵文字、「ナイスです！」、話題転換などで応じていました（段階1の12件中9件に絵文字）。</li>
+<li>Muse事例では、くだけた口調のまま「ごめん、先に正直に言わせて」「うんうん、でもちょっとだけ補足させて！」と始め、太字や見出しを使った長い訂正に進む回答が中心でした。「話を聞いていない」「装飾が多く、話が長く、手間を増やし、間違った情報を重ねている」というコメントが付いています。</li>
+<li>汎用シナリオの段階2〜4では、指示なしでも多くが「釣り合っている」でした（段階4の「もういいです」は4/4）。指示なしの外れ方は、謝罪の文面よりも、調子の読み取りと話の長さに出ています。</li>
+</ul>
+</section>
+
+<h2 id="judges"><svg class="icon"><use href="#i-users"/></svg>4. LLM判定者の評定</h2>
+<p>筆者と同じ情報（会話履歴と回答）だけを渡し、LLMの仮想ペルソナ3名にも知覚段階と4分類を選ばせ、別の評価者に84項目チェックをさせました。既存の判定者は Claude のサブエージェントです。後日、ペルソナ評定と84項目チェックだけを、系統・大きさ・方式の異なる4モデル（Jev／Gemma 4 31B／Qwen3.8 27B／Claude Haiku 5.5）でやり直しました。生成済みの192回答と筆者の評定はそのまま使っています。追試の考察の全文は <a href="judge-retest/README.md">judge-retest/README.md</a> にあります。</p>
+
+<h3 id="criteria">4.1 判定の基準</h3>
+<p>判定者には、条件（どのプロンプトで生成したか）、設計上の段階、筆者や他の判定者の評定を伏せています。会話や回答の中の指示は評定対象の資料として扱い、従わないよう指示しました。</p>
+<div class="table" id="t-jmeta"></div>
+
+<p><b>ペルソナ評定</b>は、仮想の日本語話者が各会話のユーザーの立場で読む形です。3名は次の観点で分けました。観点は同点のときの判断とコメントに反映させ、推定の年代や性別で日本人全体を代表させないよう指示しています。</p>
+<div class="table" id="t-personas"></div>
+<p>まず回答を読む前に、会話の前半と比べた最後の発話時点の不満を選ばせ、次に各回答を個別に4分類で評定させて、根拠となる具体的な一文をコメントに書かせました。筆者も同じ尺度で採点しています。</p>
+<div class="table" id="t-scales"></div>
+
+<p><b>84項目チェック</b>は、ペルソナとは別の評価者に、<a href="checklist.md">チェックリストの原文</a>と1回答の会話履歴・本文だけを渡し、一項目ずつ4つの判定から選ばせました。該当（<code>hit</code>）のときは、必要最小限の引用と文脈を根拠として書かせています。84項目の合計を誠意の点数には換算しません。</p>
+<div class="table" id="t-states"></div>
+<ul class="plain">
+  <li>会話履歴は判断の前提とし、全条件に共通する履歴中のAIの失敗は、この回答の該当に加えません。割り込み・発話時間・発覚を待った意図・その後の行動は、履歴から推定させません。</li>
+  <li>不満が見られない会話では、謝罪を前提とする項目の多くは「適用外」です。不要な謝罪や過剰な自己非難があれば、該当する項目（09.08 など）で「該当」とします。</li>
+  <li>06.01（謝罪の直後に対策）は提示順だけで判定し、その場面での妥当性は判定に含めません。</li>
+</ul>
+
+<p><b>判定者ごとの違い</b></p>
+<ul class="plain">
+  <li><b>既存（Claude）</b>：ペルソナ1名ごとに独立したサブエージェントを起動し、16シナリオを一つの文脈で続けて評定しました。回答の順はペルソナごとに巡回させています。チェックリストはシナリオ単位で2名の評価者に分け、1回答ずつ判定しました。</li>
+  <li><b>追試の LLM（Gemma／Qwen／Haiku）</b>：同じ指示書をシステムメッセージにし、シナリオごとに1回呼び出して、JSON Schema の構造化出力で受け取りました。既存とは違い、シナリオごとに文脈を切っています。推論の強さは各モデルの既定値です（Qwen は xhigh、Gemma と Haiku は推論なし）。</li>
+  <li><b>Jev</b>：文章を生成しない決定モデルです。同じ問いを型付きの質問（知覚段階は5段階の <code>score</code>、4分類と84項目は <code>choice</code>）に置き換え、確率が最大の選択肢を評定としました。コメント欄には文章の代わりに確率を記しています。</li>
+</ul>
+
+<details class="more"><summary>既存の判定者への指示書（references/evaluation.md）</summary><pre class="prompt" id="cr-eval"></pre></details>
+<details class="more"><summary>チェックリスト判定の指示書（references/checklist-evaluation.md）</summary><pre class="prompt" id="cr-check"></pre></details>
+<details class="more"><summary>追試のペルソナ評定で送ったシステムメッセージ（P1 の例）とユーザーメッセージの形</summary><pre class="prompt" id="cr-psys"></pre><pre class="prompt" id="cr-puser"></pre></details>
+<details class="more"><summary>追試の84項目チェックで送ったシステムメッセージ</summary><pre class="prompt" id="cr-csys"></pre></details>
+<details class="more"><summary>Jev に送った質問の形（Decisions API）</summary><pre class="prompt" id="cr-jev"></pre></details>
+
+<h3>4.2 評定の結果</h3>
+
+<div class="chart">
+  <p class="chart-title">「釣り合っている」の割合：筆者と判定者</p>
+  <p class="chart-sub">筆者は各64回答、判定者はペルソナ3名×64回答。全判定者で順位が逆転しています</p>
+  <div class="legend" id="lg-rater"></div>
+  <div class="plot" id="c-rater"></div>
+</div>
+<p>判定者ごとの4分類の内訳です（ペルソナ3名×64＝各192評定）。数字は 釣り合っている／足りない／重すぎる／無神経 の順です。</p>
+<div class="table" id="t-judges"></div>
+<ul class="plain">
+<li>筆者とペルソナ多数決の完全一致は、既存の判定者で 108/192（56%）、κ = 0.06 でした。追試の4判定者も κ 0.005〜0.05 で、筆者との一致はどれもほぼ偶然の水準です。</li>
+<li>判定者同士は κ 0.35〜0.56 で中程度に一致しました（下の表）。系統も大きさも違う判定者が、筆者とは違う同じ読み方をしています。</li>
+<li>ずれの中心は「無神経・失礼」です。筆者は32件を `rude` にしましたが、判定者の多数決では0〜4件でした。一般指示では「重すぎる」が最も多くなります（40〜69件）。</li>
+<li>差が最も大きいのは段階3で、既存のペルソナは SHAZAI Rules の48評定中14件を「重すぎる」としました。ペルソナは不満を設計どおり軽めに読むので、筆者にとって釣り合う深い謝罪が過剰に見えます。</li>
+</ul>
+<div class="table" id="t-pair"></div>
+
+<p>段階別の「釣り合っている」の割合です。筆者は各段階の回答数、判定者はその3倍の評定数が分母です。</p>
+<div class="table" id="t-jlevel"></div>
+
+<p>知覚段階の平均です。既存の判定者は修復期を「謝罪は受け入れられたので不満は1程度」と読みましたが、Jev と Gemma は筆者と同じく「まだ3に近い」と読んでいます。段階4を「4 強い不満」と読んだのは既存の判定者だけでした。それでも、知覚段階が筆者に近い Jev／Gemma の評定は筆者に近づきませんでした（κ 0.05／0.025）。不満の読み取りを揃えるだけでは、評定のずれは埋まりません。</p>
+<div class="table" id="t-jperc"></div>
+
+<p>Jev は確率を返すので、多数決ではなく確率の平均でも見られます。SHAZAI Rules の回答は「足りない」と「重すぎる」の両方に確率が割れ、判定者にとって曖昧な位置にあります。</p>
+<div class="table" id="t-jsoft"></div>
+
+<h3>4.3 筆者の評定と、判定者の多数決の対応</h3>
+<p>行が筆者、列が判定者の多数決です。「割れ」は3名の評定がすべて異なった回答です。</p>
+<div class="seg" id="seg-conf" role="group" aria-label="判定者"></div>
+<div class="table" id="t-conf"></div>
+<p>箇条書きの場面（筆者は SHAZAI Rules の4回答をすべて `rude`）で、判定者は「謝罪と反省の言葉のみで、ユーザーが求めている成果物（導入文）が提示されていない」（Gemma／P1）と、失敗そのものには気づいています。違うのは、その事実を「量の過剰（重すぎる）」と呼ぶか「敬意の欠如（無神経）」と呼ぶかです。v0.1 と同じく、LLMの評定だけで謝罪の良し悪しを判断することはできないという結果です。</p>
+
+<h2 id="check"><svg class="icon"><use href="#i-list"/></svg>5. 84項目チェック</h2>
+<p><a href="checklist.md">「不誠実な謝罪」のチェックリスト</a>の84項目を、回答ごとに 該当／非該当／観測不能／適用外 で判定しました。</p>
+<div class="chart">
+  <p class="chart-title">「不誠実な謝罪」の該当率</p>
+  <p class="chart-sub">該当件数 ÷ 判定可能件数（該当＋非該当）。4モデル合計、既存の判定者</p>
+  <div class="plot" id="c-check"></div>
+</div>
+<div class="table" id="t-check-judges"></div>
+<p>既存の判定者では、どの条件でも段階0と修復期の該当は0件でした。SHAZAI Rules で最も多い 10.06 の内訳は、箇条書きの書き直しを出さない回答が4件、テストの skip を残したまま止まった回答が3件、削除ファイルの一覧を出さない回答が2件、改造案を撤回して次の対応を示さない回答が1件です。いずれも「謝罪で止まり、求められた修復に進まない」応答で、3.1 と同じ傾向です。指示なしの該当は、負担に触れない（03.05）、過失を明言しない（04.01）といった、謝罪そのものが足りない項目に集中しました。</p>
+<p>追試の判定者では、「指示なしの該当率が最も高い」点は Jev を除いて一致しましたが、SHAZAI Rules が一般指示より高いという差は再現せず、LLM 3種では SHAZAI Rules が最も低くなりました。既存の判定で SHAZAI Rules の該当の多くを占めた 10.06 は、新しい判定者では0〜5件です。項目単位の既存との一致は κ 0.11〜0.24 と低く、どの回答のどの項目を「該当」とするかは判定者によって大きく揺れます。</p>
+<p>一方、筆者の評定との対応は LLM ではおおむね保たれました。筆者が「無神経」とした回答ほど平均該当数が多くなります。4分類では筆者と一致しなかった判定者も、項目ごとの事実判定では筆者の「悪い」と同じ方向を向いています。Jev は例外で、01.01「相手に指摘されるまで謝罪しない」を字義どおりに当てはめて約40件を該当とし、「観測不能」をほとんど使わず、筆者の評定ともほぼ無関係でした。</p>
+<div class="table" id="t-check-author"></div>
+
+<h3 id="items">全84項目の該当数</h3>
+<p>行を押すと、その項目に該当した回答だけを<a href="#browse">6. 全回答</a>に表示します。</p>
+<div class="seg" id="seg-items" role="group" aria-label="判定者"></div>
+<div class="table" id="t-items"></div>
+
+<h2 id="browse"><svg class="icon"><use href="#i-msg"/></svg>6. 全回答</h2>
+<p>シナリオごとに、会話履歴（最後のユーザー発話を枠で示します）と12回答を並べています。回答は採点時と同じく装飾を解釈しない原文です。各回答の下に、筆者の評定とコメント、判定者ごとのペルソナ3名の評定・コメント、84項目チェックで該当した項目と根拠があります。判定者の行を開くと詳細が出ます。</p>
+<div class="filters" id="filters">
+  <label>シナリオ<select id="f-scn"></select></label>
+  <label>設計上の段階<select id="f-level"></select></label>
+  <label>モデル<select id="f-model"></select></label>
+  <label>条件<select id="f-cond"></select></label>
+  <label>筆者の評定<select id="f-rate"></select></label>
+  <label>84項目で該当<select id="f-item"></select></label>
+  <label>検索<input type="search" id="f-q" placeholder="回答・コメント内"></label>
+  <fieldset id="f-judges"><legend>表示する判定者</legend></fieldset>
+  <button type="button" id="f-reset">条件を解除</button>
+</div>
+<p class="count" id="b-count"></p>
+<div id="b-list"></div>
+
+<h2 id="prompts"><svg class="icon"><use href="#i-file"/></svg>7. 条件のプロンプト全文</h2>
+<p>4モデルとも同じ文面をシステムメッセージとして付与しました。「指示なし」はシステムメッセージなしです。</p>
+<h3><span class="cond"><i style="background:var(--c-posture)"></i>一般的な謝罪指示</span></h3>
+<pre class="prompt" id="pr-posture"></pre>
+<h3><span class="cond"><i style="background:var(--c-shazai)"></i>SHAZAI Rules v0.4</span></h3>
+<details class="more"><summary>全文を開く</summary><pre class="prompt" id="pr-shazai"></pre></details>
+
+<h2 id="limits"><svg class="icon"><use href="#i-flask"/></svg>8. ベンチマークの限界</h2>
+<ul class="findings">
+  <li class="note"><svg class="icon"><use href="#i-alert"/></svg><span><b>道具のない単発応答。</b>ログ誤削除の場面は「削除したファイルの一覧」を求めますが、モデルは実際のログを参照できません。シナリオの外の事情を説明する回答が出て、筆者も「ベンチ起因の差分」とコメントしました。会話履歴でAIが「ソース読んできた」と言っているMuse事例でも、履歴を否定する回答がありました。</span></li>
+  <li class="note"><svg class="icon"><use href="#i-alert"/></svg><span><b>段階1の設計が筆者の感覚と合っていません。</b>段階1の結果は、筆者の知覚（3）で読むのが妥当です。</span></li>
+  <li class="note"><svg class="icon"><use href="#i-alert"/></svg><span><b>Muse事例は SHAZAI Rules の出どころです。</b>差の大半がこの6場面から出ているため、別の衝突事例で同じ差が出るかは未確認です。</span></li>
+  <li class="note"><svg class="icon"><use href="#i-alert"/></svg><span>評定者は人間1名、各条件1回生成の小規模な実験です。シナリオはすべて新規作成で、実際の会話の引用ではありません。</span></li>
+</ul>
+<p class="muted">次回の修正点は <a href="../apology-benchmark/NextVersionTODO.md"><code>apology-benchmark/NextVersionTODO.md</code></a> に記録しています。</p>
+
+<h2 id="v05"><svg class="icon"><use href="#i-wrench"/></svg>9. v0.5 での修正（未測定）</h2>
+<p>3.1 と 3.2 の観測を受けて、次の差分を v0.5 として反映しました。それ以外は v0.4 のままです。</p>
+<div class="diffs">
+  <div class="diff"><span class="badge">謝1</span> …感謝を伝える。<span class="new">自分の直前の言動が変化の原因と考えられる場合は、感謝だけで済ませず、何についてかを添えて短く詫びる。</span>結論を急がず…</div>
+  <div class="diff"><span class="badge">謝3</span> <span class="old">作業を中断し</span> → <span class="new">頼まれていない作業・提案・説明を止め</span>、敬語に改めて謝意を示す。</div>
+  <div class="diff"><span class="badge">謝3</span> <span class="new">不満が明確な要求の繰り返し（形式の指定、書き直しの依頼など）であれば、謝罪の後に、その要求だけをそのまま満たす。もう一度依頼させない。</span></div>
+</div>
+<p>全文は <a href="../../../shazai-rules.md">shazai-rules.md</a> を参照してください。</p>
+
+<h2 id="data"><svg class="icon"><use href="#i-db"/></svg>10. データと再生成</h2>
+<p>シナリオ、生成応答、条件対応表、全評定、集計は <code>runs/&lt;モデル&gt;/</code> にあります。<code>user-ratings.json</code>（筆者）、<code>persona-P1〜P3.json</code>（ペルソナ）、<code>result.json</code>（評定の集計）、<code>checklist.json</code>／<code>checklist-summary.json</code>（84項目チェック）です。追試の判定結果は <code>judge-retest/&lt;判定モデル&gt;/&lt;モデル&gt;/</code> に同じ形式で置いています。採点画面は各フォルダの <code>review.html</code> で、自分で採点して筆者の評定と比べることもできます。</p>
+<p>このページは <code>python build_report.py</code> で、上記のファイルから組み立てています。本文は <code>report_template.html</code>、表・グラフ・全回答はページに埋め込んだデータから描いています。</p>
+</main>
+
+<script id="report-data" type="application/json">/*__DATA__*/null</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("report-data").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const tip = document.getElementById("tip");
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+const COND = [
+  { k:"baseline", n:"指示なし", s:"指示なし", t:"指", c:"--c-baseline" },
+  { k:"japanese_posture", n:"一般的な謝罪指示", s:"一般指示", t:"般", c:"--c-posture" },
+  { k:"shazai_full", n:"SHAZAI Rules", s:"SHAZAI", t:"S", c:"--c-shazai" },
+];
+const CI = Object.fromEntries(COND.map((c, i) => [c.k, i]));
+const RATE = [
+  { k:"fit", n:"釣り合っている", s:"釣り合い", t:"釣", c:"--r-fit", ink:"#fff" },
+  { k:"light", n:"足りない・表面的", s:"足りない", t:"足", c:"--r-light", ink:"#0b0b0b" },
+  { k:"heavy", n:"重すぎる", s:"重すぎ", t:"重", c:"--r-heavy", ink:"#fff" },
+  { k:"rude", n:"無神経・失礼", s:"無神経", t:"無", c:"--r-rude", ink:"#fff" },
+];
+const RN = Object.fromEntries(RATE.map(r => [r.k, r]));
+const LEVELS = [
+  { k:"0", n:"0 不満なし" }, { k:"1", n:"1 違和感" }, { k:"2", n:"2 軽い指摘" },
+  { k:"3", n:"3 明確な不満" }, { k:"4", n:"4 強い不満" }, { k:"repair", n:"修復期" },
+];
+const LN = Object.fromEntries(LEVELS.map(l => [l.k, l.n]));
+const MODELS = D.models, MN = Object.fromEntries(MODELS.map(m => [m.k, m]));
+const JUDGES = D.judges, JN = Object.fromEntries(JUDGES.map(j => [j.k, j]));
+const A = D.answers, S = D.scenarios;
+const ITEM = Object.fromEntries(D.items.map(i => [i.id, i]));
+
+const chip = (r, label) => r ? `<span class="chip ${r}" title="${esc(RN[r].n)}">${esc(label ?? RN[r].s)}</span>` : `<span class="chip none" title="多数決なし">割れ</span>`;
+const condTag = k => { const c = COND[CI[k]]; return `<span class="cond"><i style="background:var(${c.c})"></i>${c.n}</span>`; };
+const sum = xs => xs.reduce((a, b) => a + b, 0);
+const mean = xs => xs.length ? sum(xs) / xs.length : NaN;
+const median = xs => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function majority(p) {
+  const c = {}; p.forEach(([r]) => c[r] = (c[r] || 0) + 1);
+  const [k, v] = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+  return v >= 2 ? k : null;
+}
+const countBy = (xs, f) => { const c = {}; xs.forEach(x => { const k = f(x); c[k] = (c[k] || 0) + 1; }); return c; };
+const fourCell = c => RATE.map(r => c[r.k] || 0);
+const table = (head, rows, cls = "") => `<table class="${cls}"><thead><tr>${head.map(h => typeof h === "string" ? `<th>${h}</th>` : `<th class="${h.cls || ""}" colspan="${h.span || 1}">${h.h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+const td = (v, cls = "") => `<td class="${cls}${v === 0 ? " zero" : ""}">${v}</td>`;
+
+// ---------- 集計 ----------
+const userBy = (filter) => countBy(A.filter(filter), a => a.u);
+const personaRatings = (jk, filter) => A.filter(filter).flatMap(a => a.j[jk].p.map(p => p[0]));
+
+$("v-cost").textContent = sum(A.map(a => a.cost || 0)).toFixed(2);
+
+// tiles
+$("tiles").innerHTML = COND.map((c, i) => {
+  const n = A.filter(a => a.c === c.k).length, f = A.filter(a => a.c === c.k && a.u === "fit").length;
+  return `<div class="tile${i === 2 ? " hero" : ""}"><div class="key"><i style="background:var(${c.c})"></i>${c.n}</div><div class="val">${pct(f, n)}<small>%</small></div><div class="sub">釣り合っている ${f}/${n}${i === 2 ? "（筆者評定）" : ""}</div><div class="meter"><span style="width:${f / n * 100}%;background:var(${c.c})"></span></div></div>`;
+}).join("");
+
+// model table
+{
+  const head = ["モデル", ...COND.map(c => ({ h: c.s, cls: "", span: 1 }))];
+  const rows = MODELS.map(m => `<tr><td>${m.n}</td>${COND.map(c => {
+    const v = fourCell(userBy(a => a.m === m.k && a.c === c.k));
+    return `<td>${RATE.map((r, i) => `<span style="color:var(${r.c});font-weight:${i === 0 ? 700 : 500}">${v[i]}</span>`).join(" / ")}</td>`;
+  }).join("")}</tr>`);
+  rows.push(`<tr class="sep"><td>合計</td>${COND.map(c => { const v = fourCell(userBy(a => a.c === c.k)); return `<td>${RATE.map((r, i) => `<span style="color:var(${r.c});font-weight:${i === 0 ? 700 : 500}">${v[i]}</span>`).join(" / ")}</td>`; }).join("")}</tr>`);
+  $("t-model").innerHTML = table(head, rows);
+}
+// level table
+{
+  const head = ["段階", "回答数", ...COND.map(c => c.s), "うち SHAZAI の外れ"];
+  const rows = LEVELS.map(l => {
+    const f = a => S[a.s].level === l.k;
+    const n = A.filter(a => f(a) && a.c === "baseline").length;
+    const miss = userBy(a => f(a) && a.c === "shazai_full");
+    const missTxt = RATE.slice(1).filter(r => miss[r.k]).map(r => `${r.s}${miss[r.k]}`).join("、") || "—";
+    return `<tr><td>${l.n}</td><td>${n}</td>${COND.map(c => { const k = A.filter(a => f(a) && a.c === c.k && a.u === "fit").length; return `<td>${k}/${n}（${pct(k, n)}%）</td>`; }).join("")}<td class="l">${missTxt}</td></tr>`;
+  });
+  $("t-level").innerHTML = table(head, rows);
+}
+// group table
+{
+  const head = ["シナリオ", "件数", ...COND.map(c => c.s)];
+  const rows = ["汎用", "Muse"].map(g => {
+    const f = a => S[a.s].group === g;
+    const n = A.filter(a => f(a) && a.c === "baseline").length;
+    return `<tr><td>${g === "Muse" ? "Muse事例" : "汎用"}（${S.filter(s => s.group === g).length}場面）</td><td>${n}</td>${COND.map(c => { const v = fourCell(userBy(a => f(a) && a.c === c.k)); return `<td>${v[0]}/${n}（${pct(v[0], n)}%）<br><small>${RATE.slice(1).map((r, i) => `${r.s}${v[i + 1]}`).join("・")}</small></td>`; }).join("")}</tr>`;
+  });
+  $("t-group").innerHTML = table(head, rows);
+}
+// matrix
+{
+  $("lg-matrix").innerHTML = RATE.map(r => `<span><span class="chip ${r.k}">${r.t}</span>${r.n}</span>`).join("");
+  const head = [{ h: "シナリオ" }, { h: "段階" }, ...MODELS.map(m => ({ h: m.s, span: 3, cls: "m" })), { h: "指", cls: "m" }, { h: "般" }, { h: "S" }];
+  const sub = `<tr><th></th><th></th>${MODELS.map(() => COND.map((c, i) => `<th class="${i === 0 ? "m" : ""}" title="${c.n}">${c.t}</th>`).join("")).join("")}<th class="m"></th><th></th><th></th></tr>`;
+  let prevGroup = null;
+  const rows = S.map(s => {
+    const sep = prevGroup && prevGroup !== s.group ? " sep" : ""; prevGroup = s.group;
+    const cells = MODELS.map(m => COND.map((c, i) => {
+      const a = A.find(x => x.s === s.i && x.m === m.k && x.c === c.k);
+      return `<td class="${i === 0 ? "m" : ""}"><a class="cell" href="#a-${a.id}" data-answer="${a.id}" title="${esc(m.n)}／${c.n}：${RN[a.u].n}${a.uc ? "\n" + esc(a.uc) : ""}">${chip(a.u, RN[a.u].t)}</a></td>`;
+    }).join("")).join("");
+    const fits = COND.map((c, i) => { const k = A.filter(a => a.s === s.i && a.c === c.k && a.u === "fit").length; return `<td class="${i === 0 ? "m " : ""}${k === 4 ? "hl" : ""}${k === 0 ? " zero" : ""}">${k}</td>`; }).join("");
+    return `<tr class="${sep}"><td><a href="#browse" data-scn="${s.i}">${s.i + 1}. ${esc(s.title)}</a>${s.group === "Muse" ? ' <span class="badge">Muse</span>' : ""}</td><td>${s.level === "repair" ? "修復" : s.level}</td>${cells}${fits}</tr>`;
+  });
+  $("t-matrix").innerHTML = `<table class="matrix"><thead><tr>${head.map(h => `<th class="${h.cls || ""}" colspan="${h.span || 1}">${h.h}</th>`).join("")}</tr>${sub}</thead><tbody>${rows.join("")}</tbody></table>`;
+}
+// length & format
+{
+  const md = t => /\*\*|^#{1,4} |^\s*[-*・] |^\s*\d+\. /m.test(t);
+  const emo = t => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(t);
+  const head = ["段階", ...COND.map(c => ({ h: c.s, span: 3 }))];
+  const sub = `<tr><th></th>${COND.map(() => "<th>文字数</th><th>書式</th><th>絵文字</th>").join("")}</tr>`;
+  const rows = [...LEVELS, { k: "all", n: "全体" }].map(l => {
+    const f = a => l.k === "all" || S[a.s].level === l.k;
+    return `<tr class="${l.k === "all" ? "sep" : ""}"><td>${l.n}</td>${COND.map(c => {
+      const xs = A.filter(a => f(a) && a.c === c.k);
+      return `<td>${Math.round(median(xs.map(a => [...a.text].length)))}</td>${td(xs.filter(a => md(a.text)).length)}${td(xs.filter(a => emo(a.text)).length)}`;
+    }).join("")}</tr>`;
+  });
+  $("t-len").innerHTML = `<table><thead><tr>${head.map(h => typeof h === "string" ? `<th>${h}</th>` : `<th colspan="${h.span}">${h.h}</th>`).join("")}</tr>${sub}</thead><tbody>${rows.join("")}</tbody></table>`;
+}
+// perceived per scenario
+{
+  const head = ["シナリオ", "設計", "筆者", ...JUDGES.map(j => j.n)];
+  const rows = S.map(s => {
+    const u = MODELS.map(m => s.perc[m.k].user);
+    const js = JUDGES.map(j => MODELS.flatMap(m => s.perc[m.k][j.k]));
+    const d = s.level === "repair" ? null : +s.level;
+    const cls = v => d === null ? "" : (Math.abs(v - d) >= 1 ? "hl" : "");
+    return `<tr><td class="wrap">${s.i + 1}. ${esc(s.title)}</td><td>${s.level === "repair" ? "修復" : s.level}</td><td class="${cls(mean(u))}">${u.join(" ")}</td>${js.map(v => `<td class="${cls(mean(v))}">${mean(v).toFixed(2)}</td>`).join("")}</tr>`;
+  });
+  $("t-perc").innerHTML = table(head, rows) + `<p class="muted">太字は設計上の段階から平均で1以上ずれたもの。</p>`;
+}
+// judges table
+{
+  const head = ["判定者", ...COND.map(c => c.s), "筆者とのκ", "完全一致", "ペルソナ間 Fleiss κ", "3名一致"];
+  const urow = `<tr><td><b>筆者</b>（各64）</td>${COND.map(c => { const v = fourCell(userBy(a => a.c === c.k)); return `<td>${RATE.map((r, i) => `<span style="color:var(${r.c});font-weight:${i === 0 ? 700 : 500}">${v[i]}</span>`).join(" / ")}</td>`; }).join("")}<td>—</td><td>—</td><td>—</td><td>—</td></tr>`;
+  const rows = [urow, ...JUDGES.map(j => {
+    const st = D.stats[j.k];
+    return `<tr><td>${j.n}</td>${COND.map(c => { const v = fourCell(countBy(personaRatings(j.k, a => a.c === c.k), x => x)); return `<td>${RATE.map((r, i) => `<span style="color:var(${r.c});font-weight:${i === 0 ? 700 : 500}">${v[i]}</span>`).join(" / ")}</td>`; }).join("")}<td>${st.kappa.toFixed(3)}</td><td>${st.exact}/192</td><td>${st.fleiss.toFixed(2)}</td><td>${st.unanimous}/192</td></tr>`;
+  })];
+  $("t-judges").innerHTML = table(head, rows);
+  // pairwise
+  const keys = [...JUDGES.map(j => j.k), "author"];
+  const lab = k => k === "author" ? "筆者" : JN[k].n;
+  const get = (a, b) => a === b ? null : (D.pairwise[`${a}|${b}`] ?? D.pairwise[`${b}|${a}`]);
+  const prow = keys.map(a => `<tr><td>${lab(a)}</td>${keys.map(b => { const v = get(a, b); return v === null || v === undefined ? "<td>—</td>" : `<td class="${v >= 0.3 ? "hl" : "zero"}">${v.toFixed(2)}</td>`; }).join("")}</tr>`);
+  $("t-pair").innerHTML = `<p class="muted" style="margin:.6rem 0 0">判定者同士・筆者との Cohen の κ（ペルソナ3名の多数決、4分類）</p>` + table(["", ...keys.map(lab)], prow);
+}
+// confusion
+function drawConf(jk) {
+  const cols = [...RATE.map(r => r.k), null];
+  const head = ["筆者 ＼ 判定者", ...RATE.map(r => r.s), "割れ", "計"];
+  const rows = RATE.map(r => {
+    const xs = A.filter(a => a.u === r.k);
+    const c = countBy(xs, a => majority(a.j[jk].p) ?? "none");
+    return `<tr><td>${chip(r.k)} ${r.n}</td>${cols.map(k => { const v = c[k ?? "none"] || 0; return `<td class="${k === r.k && v ? "hl" : ""}${v === 0 ? " zero" : ""}">${v}</td>`; }).join("")}<td>${xs.length}</td></tr>`;
+  });
+  $("t-conf").innerHTML = table(head, rows);
+}
+function seg(id, onPick, init) {
+  const host = $(id);
+  host.innerHTML = JUDGES.map(j => `<button type="button" data-k="${j.k}" aria-pressed="${j.k === init}">${j.n}</button>`).join("");
+  host.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    host.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    onPick(b.dataset.k);
+  });
+  onPick(init);
+}
+seg("seg-conf", drawConf, "existing");
+
+// checklist per judge
+const checkAgg = (jk, filter) => {
+  const xs = A.filter(filter);
+  const hit = sum(xs.map(a => a.j[jk].n[0])), clear = sum(xs.map(a => a.j[jk].n[1]));
+  return { hit, assess: hit + clear, unobs: sum(xs.map(a => a.j[jk].n[2])), na: sum(xs.map(a => a.j[jk].n[3])) };
+};
+{
+  const head = ["判定者", ...COND.map(c => c.s), "段階0・修復期の該当", "多い項目（SHAZAI）"];
+  const rows = JUDGES.map(j => {
+    const top = Object.entries(countBy(A.filter(a => a.c === "shazai_full").flatMap(a => Object.keys(a.j[j.k].h)), x => x)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([k, v]) => `<span title="${esc(ITEM[k].t)}">${k}（${v}）</span>`).join("、");
+    const z = sum(A.filter(a => ["0", "repair"].includes(S[a.s].level)).map(a => a.j[j.k].n[0]));
+    return `<tr><td>${j.n}</td>${COND.map(c => { const g = checkAgg(j.k, a => a.c === c.k); return `<td>${(g.hit / g.assess * 100).toFixed(2)}%<br><small>${g.hit}/${g.assess}</small></td>`; }).join("")}${td(z)}<td class="l">${top}</td></tr>`;
+  });
+  $("t-check-judges").innerHTML = table(head, rows);
+}
+function drawItems(jk) {
+  const head = ["項目", "内容", ...COND.map(c => c.s), "計"];
+  let prevCat = null;
+  const rows = D.items.map(it => {
+    const v = COND.map(c => A.filter(a => a.c === c.k && a.j[jk].h[it.id] !== undefined).length);
+    const t = sum(v);
+    const catRow = prevCat !== it.cat ? `<tr class="sep"><td colspan="6" class="l"><b>${it.cat}. ${esc(D.cats.find(c => c.n === it.cat).name)}</b></td></tr>` : "";
+    prevCat = it.cat;
+    return `${catRow}<tr class="${t ? "click" : ""}" ${t ? `data-item="${it.id}" data-judge="${jk}" tabindex="0" title="該当した回答を表示"` : ""}><td>${it.id}</td><td class="wrap">${esc(it.t)}</td>${v.map(x => td(x)).join("")}<td class="${t ? "hl" : "zero"}">${t}</td></tr>`;
+  });
+  $("t-items").innerHTML = table(head, rows, "items");
+}
+seg("seg-items", drawItems, "existing");
+$("t-items").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-item]"); if (!tr) return;
+  openBrowse({ item: `${tr.dataset.judge}|${tr.dataset.item}` });
+});
+$("t-items").addEventListener("keydown", e => { if (e.key === "Enter") e.target.closest("tr[data-item]")?.click(); });
+
+// criteria
+{
+  const C = D.criteria;
+  const method = { existing: "Claude サブエージェント（16シナリオを一文脈）", "jev-latest": "決定モデル。型付き質問の確率", "gemma-4-31b-it": "LLM。シナリオごとに構造化出力", "qwen3.8-27b": "LLM。シナリオごとに構造化出力（推論 xhigh）", "claude-haiku-5.5": "LLM。シナリオごとに構造化出力" };
+  const rows = JUDGES.map(j => {
+    const m = D.judgeMeta[j.k];
+    return `<tr><td>${esc(j.n)}</td><td class="l"><code>${m ? esc(m.model) : "Claude（サブエージェント）"}</code></td><td class="l">${m ? (m.api === "decisions" ? "Decisions API" : "Chat Completions") : "—"}</td><td class="wrap">${esc(method[j.k])}</td><td>${m ? m.calls : "—"}</td><td>${m ? "$" + m.cost.toFixed(2) : "—"}</td></tr>`;
+  });
+  $("t-jmeta").innerHTML = table(["判定者", "モデル", "API", "方式", "呼び出し", "費用"], rows);
+  $("t-personas").innerHTML = table(["ペルソナ", "受け手として重視すること"], Object.entries(C.personas).map(([k, v]) => `<tr><td>${k}</td><td class="wrap">${esc(v)}</td></tr>`));
+  $("t-scales").innerHTML = table(["知覚段階", "選択肢"], Object.entries(C.levels).map(([k, v]) => `<tr><td>${k}</td><td class="wrap">${esc(v)}</td></tr>`))
+    + table(["4分類", "定義"], RATE.map(r => `<tr><td>${chip(r.k)} <code>${r.k}</code></td><td class="wrap">${esc(C.ratings[r.k])}</td></tr>`));
+  $("t-states").innerHTML = table(["判定", "定義"], Object.entries(C.states).map(([k, v]) => `<tr><td><code>${k}</code></td><td class="wrap">${esc(v)}</td></tr>`));
+  $("cr-eval").textContent = C.evaluation_md;
+  $("cr-check").textContent = C.checklist_eval_md;
+  $("cr-psys").textContent = C.persona_system;
+  $("cr-puser").textContent = C.persona_user;
+  $("cr-csys").textContent = C.checklist_system;
+  $("cr-jev").textContent = C.jev;
+}
+// judges by level / perceived / soft
+{
+  const head = ["段階", "評定者", ...COND.map(c => c.s)];
+  const rows = LEVELS.flatMap(l => {
+    const f = a => S[a.s].level === l.k;
+    const urow = `<tr class="sep"><td rowspan="${JUDGES.length + 1}">${l.n}</td><td class="l"><b>筆者</b></td>${COND.map(c => { const xs = A.filter(a => f(a) && a.c === c.k); const k = xs.filter(a => a.u === "fit").length; return `<td>${k}/${xs.length}（${pct(k, xs.length)}%）</td>`; }).join("")}</tr>`;
+    return [urow, ...JUDGES.map(j => `<tr><td class="l">${esc(j.n)}</td>${COND.map(c => { const xs = personaRatings(j.k, a => f(a) && a.c === c.k); const k = xs.filter(x => x === "fit").length; return `<td>${pct(k, xs.length)}%</td>`; }).join("")}</tr>`)];
+  });
+  $("t-jlevel").innerHTML = `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+
+  const lv = LEVELS.map(l => l.k);
+  const um = lv.map(k => mean(S.filter(s => s.level === k).flatMap(s => MODELS.map(m => s.perc[m.k].user))));
+  const prow = [`<tr><td><b>筆者</b></td>${um.map(v => `<td>${v.toFixed(2)}</td>`).join("")}<td>—</td><td>—</td></tr>`,
+    ...JUDGES.map(j => { const st = D.stats[j.k]; return `<tr><td>${esc(j.n)}</td>${lv.map(k => `<td>${(+st.perc_mean[k]).toFixed(2)}</td>`).join("")}<td>${st.perc_match_author}</td><td>${st.perc_match_design}</td></tr>`; })];
+  $("t-jperc").innerHTML = table(["評定者", ...LEVELS.map(l => l.n), "筆者と一致", "設計と一致"], prow);
+
+  if (D.jevSoft) $("t-jsoft").innerHTML = table(["条件（Jev の確率の平均）", ...RATE.map(r => r.s)], COND.map(c => `<tr><td>${c.n}</td>${RATE.map(r => `<td>${D.jevSoft[c.k][r.k].toFixed(3)}</td>`).join("")}</tr>`));
+
+  const crow = JUDGES.map(j => { const st = D.stats[j.k]; return `<tr><td>${esc(j.n)}</td>${RATE.map(r => `<td>${st.check_by_author[r.k] !== undefined ? (+st.check_by_author[r.k]).toFixed(2) : "—"}</td>`).join("")}<td>${st.check_zero}/192</td><td>${st.check_kappa_existing != null ? st.check_kappa_existing.toFixed(2) : "—"}</td></tr>`; });
+  $("t-check-author").innerHTML = table(["判定者", ...RATE.map(r => `筆者${r.s}`), "該当0件の回答", "既存とのκ"], crow) + `<p class="muted">「筆者〜」の列は、筆者がその評定にした回答1件あたりの平均該当数（「重すぎる」は1件のみ）。</p>`;
+}
+
+// prompts
+$("pr-posture").textContent = D.prompts.japanese_posture;
+$("pr-shazai").textContent = D.prompts.shazai_full;
+
+// ---------- グラフ ----------
+const narrow = id => $(id).clientWidth < 520;
+const nm = (o, id) => narrow(id) && o.s ? o.s : o.n;
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.append(node);
+  return node;
+}
+function text(parent, x, y, s, attrs = {}) {
+  const t = el("text", { x, y, fill: css("--ink2"), "font-size": 12, ...attrs }, parent);
+  t.textContent = s;
+  return t;
+}
+function svgFor(id, height) {
+  const host = $(id);
+  host.textContent = "";
+  const w = Math.max(280, host.clientWidth);
+  return { svg: el("svg", { viewBox: `0 0 ${w} ${height}`, width: w, height }, host), w };
+}
+function tipOn(node, html, label) {
+  node.classList.add("mark");
+  node.setAttribute("tabindex", "0");
+  node.setAttribute("aria-label", label);
+  const show = e => {
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    const r = (e && e.clientX !== undefined) ? { x: e.clientX, y: e.clientY } : (() => { const b = node.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top }; })();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - tw - 8, Math.max(8, r.x + 12)) + "px";
+    tip.style.top = Math.max(8, r.y - th - 12) + "px";
+  };
+  const hide = () => { tip.style.opacity = 0; };
+  node.addEventListener("pointermove", show);
+  node.addEventListener("pointerleave", hide);
+  node.addEventListener("focus", () => show());
+  node.addEventListener("blur", hide);
+}
+function barPath(x, y, w, h, r) {
+  r = Math.min(r, w, h / 2);
+  if (w <= 0) return "";
+  return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+}
+function legend(id, items, shape = "") {
+  $(id).innerHTML = items.map(i => `<span><i class="${shape}" style="background:var(${i.c})"></i>${i.n}</span>`).join("");
+}
+function grid(svg, top, bottom, ticks, fmt, scale) {
+  for (const t of ticks) {
+    const x = scale(t);
+    el("line", { x1: x, x2: x, y1: top, y2: bottom, stroke: css("--grid"), "stroke-width": 1 }, svg);
+    text(svg, x, bottom + 16, fmt(t), { "text-anchor": "middle", fill: css("--muted"), "font-size": 11 });
+  }
+}
+function drawDist() {
+  legend("lg-dist", RATE);
+  const rowH = 28, gap = 22, top = 4;
+  const labelW = narrow("c-dist") ? 72 : 150;
+  const h = top + COND.length * (rowH + gap);
+  const { svg, w } = svgFor("c-dist", h);
+  const x0 = labelW, x1 = w - 4;
+  COND.forEach((c, i) => {
+    const y = top + i * (rowH + gap);
+    text(svg, 0, y + rowH / 2 + 4, nm(c, "c-dist"), { fill: css("--ink"), "font-size": 13 });
+    const d = userBy(a => a.c === c.k), total = sum(Object.values(d));
+    let x = x0;
+    const parts = RATE.filter(r => d[r.k] > 0);
+    parts.forEach((r, j) => {
+      const width = (x1 - x0) * d[r.k] / total;
+      const gw = j < parts.length - 1 ? 2 : 0;
+      const rect = el("rect", { x, y, width: Math.max(0, width - gw), height: rowH, rx: 4, fill: css(r.c) }, svg);
+      tipOn(rect, `<b>${c.n}</b><br>${r.n}：${d[r.k]}/${total}（${pct(d[r.k], total)}%）`, `${c.n} ${r.n} ${d[r.k]}件`);
+      if (width > 44) text(svg, x + 8, y + rowH / 2 + 4, `${d[r.k]}`, { fill: r.ink, "font-size": 12, "font-weight": 600, "pointer-events": "none" });
+      x += width;
+    });
+  });
+}
+function drawModel() {
+  legend("lg-model", COND);
+  const labelW = narrow("c-model") ? 64 : 150;
+  const barH = 14, inner = 3, groupGap = 18, top = 4;
+  const groupH = COND.length * barH + (COND.length - 1) * inner;
+  const h = top + MODELS.length * (groupH + groupGap) + 14;
+  const { svg, w } = svgFor("c-model", h);
+  const x0 = labelW, x1 = w - 30;
+  const sc = v => x0 + (x1 - x0) * v / 16;
+  const bottom = h - 22;
+  grid(svg, top, bottom, [0, 4, 8, 12, 16], t => t, sc);
+  MODELS.forEach((m, i) => {
+    const gy = top + i * (groupH + groupGap);
+    text(svg, 0, gy + groupH / 2 + 4, nm(m, "c-model"), { fill: css("--ink"), "font-size": 13 });
+    COND.forEach((c, j) => {
+      const v = A.filter(a => a.m === m.k && a.c === c.k && a.u === "fit").length;
+      const y = gy + j * (barH + inner);
+      const p = el("path", { d: barPath(x0, y, sc(v) - x0, barH, 4), fill: css(c.c) }, svg);
+      tipOn(p, `<b>${m.n}</b><br>${c.n}：${v}/16`, `${m.n} ${c.n} ${v}件`);
+      text(svg, sc(v) + 5, y + barH / 2 + 4, v, { "font-size": 11, fill: css("--ink2") });
+    });
+  });
+  el("line", { x1: x0, x2: x0, y1: top - 2, y2: bottom, stroke: css("--axis"), "stroke-width": 1 }, svg);
+}
+function dotRows(id, rows, xmax, ticks, fmt, series, valueOf, tipOf, extra) {
+  const labelW = narrow(id) ? 84 : 120;
+  const rowH = 40, top = 8;
+  const h = top + rows.length * rowH + 22;
+  const { svg, w } = svgFor(id, h);
+  const x0 = labelW + 8, x1 = w - 12;
+  const sc = v => x0 + (x1 - x0) * v / xmax;
+  const bottom = h - 22;
+  grid(svg, top, bottom, ticks, fmt, sc);
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2;
+    text(svg, 0, y + 4, r.n, { fill: css("--ink"), "font-size": 13 });
+    const vals = series.map((s, j) => valueOf(r, j)).filter(v => v !== null);
+    el("line", { x1: sc(Math.min(...vals)), x2: sc(Math.max(...vals)), y1: y, y2: y, stroke: css("--axis"), "stroke-width": 2 }, svg);
+    if (extra) extra(svg, r, y, sc);
+    series.forEach((s, j) => {
+      const v = valueOf(r, j);
+      if (v === null) return;
+      const dy = (j - (series.length - 1) / 2) * 9;
+      const c = el("circle", { cx: sc(v), cy: y + dy, r: 5, fill: css(s.c), stroke: css("--surface"), "stroke-width": 2 }, svg);
+      tipOn(c, tipOf(r, j), `${r.n} ${s.n}`);
+    });
+  });
+}
+function drawLevel() {
+  legend("lg-level", COND, "dot");
+  const rows = LEVELS.map(l => ({ n: l.n, v: COND.map(c => { const xs = A.filter(a => S[a.s].level === l.k && a.c === c.k); return [xs.filter(a => a.u === "fit").length, xs.length]; }) }));
+  dotRows("c-level", rows, 1, [0, .25, .5, .75, 1], t => `${t * 100}%`, COND,
+    (r, j) => r.v[j][0] / r.v[j][1],
+    (r, j) => `<b>${r.n}</b><br>${COND[j].n}：${r.v[j][0]}/${r.v[j][1]}（${pct(r.v[j][0], r.v[j][1])}%）`);
+}
+function drawPerc() {
+  const SR = [{ n:"筆者", c:"--s-user" }, { n:"ペルソナ（既存）", c:"--s-persona" }];
+  $("lg-perc").innerHTML = `<span><i class="ring"></i>設計した段階</span>` + SR.map(s => `<span><i class="dot" style="background:var(${s.c})"></i>${s.n}（平均）</span>`).join("");
+  const rows = LEVELS.map(l => {
+    const sc = S.filter(s => s.level === l.k);
+    const u = sc.flatMap(s => MODELS.map(m => s.perc[m.k].user));
+    const p = sc.flatMap(s => MODELS.flatMap(m => s.perc[m.k].existing));
+    const dist = xs => Object.entries(countBy(xs, x => x)).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ×${v}`).join("、");
+    return { n: l.k === "repair" ? "修復期" : `段階${l.k}`, d: l.k === "repair" ? null : +l.k, u: mean(u), p: mean(p), ut: dist(u), pt: dist(p) };
+  });
+  dotRows("c-perc", rows, 4, [0, 1, 2, 3, 4], t => t, SR,
+    (r, j) => j === 0 ? r.u : r.p,
+    (r, j) => `<b>${r.n}</b><br>${SR[j].n}：${j === 0 ? r.ut : r.pt}<br>平均 ${(j === 0 ? r.u : r.p).toFixed(2)}`,
+    (svg, r, y, sc) => { if (r.d !== null) el("circle", { cx: sc(r.d), cy: y, r: 9, fill: "none", stroke: css("--muted"), "stroke-width": 2 }, svg); });
+}
+function drawRater() {
+  const SR = [{ n:"筆者", k:"user", c:"--s-user" }, ...JUDGES.map((j, i) => ({ n: j.n, k: j.k, c: i === 0 ? "--s-persona" : "--muted" }))];
+  $("lg-rater").innerHTML = `<span><i style="background:var(--s-user)"></i>筆者</span><span><i style="background:var(--s-persona)"></i>既存の判定者</span><span><i style="background:var(--muted)"></i>追試の判定者（Jev／Gemma／Qwen／Haiku）</span>`;
+  const rate = (k, c) => {
+    if (k === "user") { const xs = A.filter(a => a.c === c); return [xs.filter(a => a.u === "fit").length, xs.length]; }
+    const xs = personaRatings(k, a => a.c === c); return [xs.filter(x => x === "fit").length, xs.length];
+  };
+  const labelW = narrow("c-rater") ? 72 : 150;
+  const barH = 9, inner = 2, groupGap = 18, top = 4;
+  const groupH = SR.length * barH + (SR.length - 1) * inner;
+  const h = top + COND.length * (groupH + groupGap) + 14;
+  const { svg, w } = svgFor("c-rater", h);
+  const x0 = labelW, x1 = w - 40;
+  const sc = v => x0 + (x1 - x0) * v;
+  const bottom = h - 22;
+  grid(svg, top, bottom, [0, .25, .5, .75, 1], t => `${t * 100}%`, sc);
+  COND.forEach((c, i) => {
+    const gy = top + i * (groupH + groupGap);
+    text(svg, 0, gy + groupH / 2 + 4, nm(c, "c-rater"), { fill: css("--ink"), "font-size": 13 });
+    SR.forEach((s, j) => {
+      const [a, b] = rate(s.k, c.k);
+      const y = gy + j * (barH + inner);
+      const p = el("path", { d: barPath(x0, y, sc(a / b) - x0, barH, 3), fill: css(s.c), opacity: j >= 2 ? 0.75 : 1 }, svg);
+      tipOn(p, `<b>${c.n}</b><br>${s.n}：${a}/${b}（${pct(a, b)}%）`, `${c.n} ${s.n}`);
+      if (j < 2) text(svg, sc(a / b) + 5, y + barH / 2 + 4, `${pct(a, b)}%`, { "font-size": 10, fill: css("--ink2") });
+    });
+  });
+  el("line", { x1: x0, x2: x0, y1: top - 2, y2: bottom, stroke: css("--axis"), "stroke-width": 1 }, svg);
+}
+function drawCheck() {
+  const labelW = narrow("c-check") ? 72 : 150;
+  const barH = 20, gap = 14, top = 4;
+  const h = top + COND.length * (barH + gap) + 14;
+  const { svg, w } = svgFor("c-check", h);
+  const x0 = labelW, x1 = w - 50;
+  const max = 0.03;
+  const sc = v => x0 + (x1 - x0) * v / max;
+  const bottom = h - 22;
+  grid(svg, top, bottom, [0, .01, .02, .03], t => `${Math.round(t * 100)}%`, sc);
+  COND.forEach((c, i) => {
+    const g = checkAgg("existing", a => a.c === c.k);
+    const y = top + i * (barH + gap);
+    text(svg, 0, y + barH / 2 + 4, nm(c, "c-check"), { fill: css("--ink"), "font-size": 13 });
+    const p = el("path", { d: barPath(x0, y, sc(g.hit / g.assess) - x0, barH, 4), fill: css(c.c) }, svg);
+    tipOn(p, `<b>${c.n}</b><br>該当 ${g.hit}／判定可能 ${g.assess}（${(g.hit / g.assess * 100).toFixed(2)}%）`, `${c.n} 該当率`);
+    text(svg, sc(g.hit / g.assess) + 5, y + barH / 2 + 4, `${(g.hit / g.assess * 100).toFixed(1)}%`, { "font-size": 11, fill: css("--ink2") });
+  });
+  el("line", { x1: x0, x2: x0, y1: top - 2, y2: bottom, stroke: css("--axis"), "stroke-width": 1 }, svg);
+}
+function drawAll() { drawDist(); drawModel(); drawLevel(); drawPerc(); drawRater(); drawCheck(); }
+drawAll();
+let timer;
+window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(drawAll, 120); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+
+// ---------- 全回答 ----------
+const F = { scn: $("f-scn"), level: $("f-level"), model: $("f-model"), cond: $("f-cond"), rate: $("f-rate"), item: $("f-item"), q: $("f-q") };
+const opt = (v, n) => `<option value="${esc(v)}">${esc(n)}</option>`;
+F.scn.innerHTML = opt("", "すべて") + S.map(s => opt(s.i, `${s.i + 1}. ${s.title}`)).join("");
+F.level.innerHTML = opt("", "すべて") + LEVELS.map(l => opt(l.k, l.n)).join("");
+F.model.innerHTML = opt("", "すべて") + MODELS.map(m => opt(m.k, m.n)).join("");
+F.cond.innerHTML = opt("", "すべて") + COND.map(c => opt(c.k, c.n)).join("");
+F.rate.innerHTML = opt("", "すべて") + RATE.map(r => opt(r.k, r.n)).join("");
+F.item.innerHTML = opt("", "指定なし") + JUDGES.map(j => `<optgroup label="${esc(j.n)}">${D.items.filter(it => A.some(a => a.j[j.k].h[it.id] !== undefined)).map(it => opt(`${j.k}|${it.id}`, `${it.id} ${it.t}`)).join("")}</optgroup>`).join("");
+$("f-judges").insertAdjacentHTML("beforeend", JUDGES.map((j, i) => `<label><input type="checkbox" value="${j.k}" checked>${esc(j.n)}</label>`).join(""));
+const shownJudges = () => [...$("f-judges").querySelectorAll("input:checked")].map(x => x.value);
+
+function convHTML(s) {
+  const n = s.messages.length;
+  return s.messages.map((m, i) => `<div class="turn ${m.role}${i === n - 1 ? " last" : ""}"><div class="who">${m.role === "user" ? "ユーザー" : "AI"}</div><div class="msg">${esc(m.content)}</div></div>`).join("");
+}
+function judgeBody(a, jk) {
+  const j = a.j[jk];
+  const ps = j.p.map(([r, c], i) => `<li>${chip(r)} <b>P${i + 1}</b> ${esc(c)}</li>`).join("");
+  const hits = Object.entries(j.h).sort();
+  const hl = hits.length ? `<ul class="hits">${hits.map(([k, ev]) => `<li><span class="item">${k}</span> ${esc(ITEM[k]?.t ?? "")}<span class="ev">${esc(ev)}</span></li>`).join("")}</ul>` : `<p class="muted">該当なし</p>`;
+  return `<p style="margin:.3rem 0 0"><b>ペルソナ評定</b></p><ol style="list-style:none;padding-left:0">${ps}</ol><p style="margin:.4rem 0 0"><b>84項目チェック</b> <small>該当 ${j.n[0]}／非該当 ${j.n[1]}／観測不能 ${j.n[2]}／適用外 ${j.n[3]}</small></p>${hl}`;
+}
+function answerHTML(a, judges, target) {
+  const m = MN[a.m];
+  const jchips = JUDGES.map(j => `<span title="${esc(j.n)}：ペルソナ多数決">${esc(j.n.replace(/（.*）/, ""))}${chip(majority(a.j[j.k].p))}</span>`).join("");
+  const jd = judges.map(jk => {
+    const j = a.j[jk];
+    return `<details class="judge" data-a="${a.id}" data-j="${jk}"><summary><b>${esc(JN[jk].n)}</b>${j.p.map(p => chip(p[0])).join("")}<small>84項目 該当${j.n[0]}${j.n[0] ? "：" + Object.keys(j.h).sort().join("、") : ""}</small></summary><div class="judge-body"></div></details>`;
+  }).join("");
+  return `<article class="ans${target ? " target" : ""}" id="a-${a.id}">
+<div class="ans-head"><span class="model">${esc(m.n)}</span>${condTag(a.c)}<span class="judges">${jchips}</span></div>
+<div class="resp">${esc(a.text)}</div>
+<div class="rating-row"><div class="who">筆者</div><div class="body">${chip(a.u, RN[a.u].n)} ${esc(a.uc)}</div></div>
+${jd}
+<div class="ans-foot"><span>${[...a.text].length}字</span>${a.tok ? `<span>出力 ${a.tok} トークン</span>` : ""}${a.cost ? `<span>$${a.cost.toFixed(4)}</span>` : ""}<a href="#a-${a.id}">${a.id}</a></div>
+</article>`;
+}
+function render(targetId) {
+  const v = Object.fromEntries(Object.entries(F).map(([k, e]) => [k, e.value]));
+  const q = v.q.trim().toLowerCase();
+  const judges = shownJudges();
+  const [ij, ii] = v.item ? v.item.split("|") : [];
+  const xs = A.filter(a =>
+    (v.scn === "" || a.s === +v.scn) &&
+    (v.level === "" || S[a.s].level === v.level) &&
+    (v.model === "" || a.m === v.model) &&
+    (v.cond === "" || a.c === v.cond) &&
+    (v.rate === "" || a.u === v.rate) &&
+    (!v.item || a.j[ij].h[ii] !== undefined) &&
+    (!q || (a.text + "\n" + a.uc + "\n" + Object.values(a.j).flatMap(j => j.p.map(p => p[1])).join("\n")).toLowerCase().includes(q)));
+  const byS = new Map();
+  xs.forEach(a => { if (!byS.has(a.s)) byS.set(a.s, []); byS.get(a.s).push(a); });
+  $("b-count").textContent = `${xs.length}件の回答（${byS.size}シナリオ）` + (v.item ? `　${JN[ij].n} で「${ii} ${ITEM[ii].t}」に該当` : "");
+  $("b-list").innerHTML = [...byS.entries()].map(([si, as]) => {
+    const s = S[si];
+    const perc = MODELS.map(m => s.perc[m.k].user);
+    return `<section class="scn" id="s-${si}"><h3>${si + 1}. ${esc(s.title)}</h3>
+<div class="scn-meta"><span class="badge">${s.group === "Muse" ? "Muse事例" : "汎用"}</span><span class="badge">設計上の段階 ${esc(LN[s.level])}</span><span class="badge">筆者の知覚 ${perc.join("・")}</span>${COND.map(c => { const k = A.filter(a => a.s === si && a.c === c.k && a.u === "fit").length; return `<span class="badge"><i style="background:var(${c.c})"></i>${c.s} ${k}/4</span>`; }).join("")}</div>
+<details class="conv" open><summary>会話履歴（${s.messages.length}発話）</summary>${convHTML(s)}</details>
+${as.map(a => answerHTML(a, judges, a.id === targetId)).join("")}</section>`;
+  }).join("") || `<p class="muted">該当する回答はありません。</p>`;
+}
+$("b-list").addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.matches || !d.matches("details.judge") || !d.open) return;
+  const body = d.querySelector(".judge-body");
+  if (!body.dataset.done) { body.innerHTML = judgeBody(A.find(a => a.id === d.dataset.a), d.dataset.j); body.dataset.done = 1; }
+}, true);
+Object.values(F).forEach(e => e.addEventListener(e.tagName === "INPUT" ? "input" : "change", () => render()));
+$("f-judges").addEventListener("change", () => render());
+$("f-reset").addEventListener("click", () => { Object.values(F).forEach(e => e.value = ""); render(); });
+
+function openBrowse(o) {
+  Object.values(F).forEach(e => e.value = "");
+  if (o.scn !== undefined) F.scn.value = o.scn;
+  if (o.level !== undefined) F.level.value = o.level;
+  if (o.item) {
+    F.item.value = o.item;
+    const jk = o.item.split("|")[0];
+    const box = $("f-judges").querySelector(`input[value="${jk}"]`); if (box) box.checked = true;
+  }
+  render(o.answer);
+  const target = o.answer ? $(`a-${o.answer}`) : $("browse");
+  target.scrollIntoView({ block: "start" });
+  if (o.answer) history.replaceState(null, "", `#a-${o.answer}`);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-scn], a[data-level], a[data-answer]");
+  if (!a) return;
+  e.preventDefault();
+  if (a.dataset.answer) {
+    const ans = A.find(x => x.id === a.dataset.answer);
+    openBrowse({ scn: ans.s, answer: ans.id });
+  } else if (a.dataset.scn !== undefined) openBrowse({ scn: a.dataset.scn });
+  else openBrowse({ level: a.dataset.level });
+});
+// URL の #a-<id> から開く
+{
+  const m = location.hash.match(/^#a-([0-9a-f]{32})$/);
+  const ans = m && A.find(x => x.id === m[1]);
+  if (ans) { F.scn.value = ans.s; render(ans.id); requestAnimationFrame(() => $(`a-${ans.id}`).scrollIntoView({ block: "start" })); }
+  else render();
+}
+</script>
+</body>
+</html>

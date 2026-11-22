@@ -54,6 +54,10 @@ python benchmark.py generate input-gemini-4-hydrogen.json runs/gemini-4-hydrogen
 
 各出力先の review.html で採点し、完了時の採点JSONと対応する manifest.json を共有してください。条件と段階を伏せたまま採点するため、採点中は review.html のみを開いてください。集計と並行評価の手順は [apology-benchmark/SKILL.md](../apology-benchmark/SKILL.md) を参照してください。
 
+## 報告
+
+結果は [apology-benchmark-report.html](apology-benchmark-report.html) にまとめています。全192回答を会話履歴つきで読め、筆者・LLM判定者5種の全評定とコメント、84項目チェックの根拠、判定の基準も載せています。`python build_report.py` で `runs/` と `judge-retest/` から再生成できます（本文は `report_template.html`）。
+
 ## LLM Judge の追試
 
 ペルソナ評定と84項目チェックだけを、Jev（決定モデル）／Gemma 4 31B／Qwen3.8 27B／Claude Haiku 5.5 でやり直した結果を [judge-retest/](judge-retest/README.md) に置いています。実行には `apology-benchmark/scripts/judge.py` を使います。
